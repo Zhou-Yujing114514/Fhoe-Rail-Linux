@@ -73,6 +73,22 @@ class KeyboardEvent:
         KeyboardController().release(KeyboardEvent.translate_key(key_name))
 
     @staticmethod
+    def release_all():
+        """尽力释放所有可能被按住的键。
+
+        [Linux 云游戏适配] fhoe 被 WebUI 的 proc.terminate()（SIGTERM）杀掉时，XTEST
+        按住的方向键/Shift 在 X 服务器侧不会随进程死亡自动释放 → 角色在云游戏里一直跑。
+        这里在退出前 best-effort 释放方向键与修饰键；重复释放已松开的键无副作用。
+        """
+        for k in ("shift", "shift_l", "shift_r", "alt", "alt_l", "alt_r",
+                  "ctrl", "ctrl_l", "ctrl_r", "w", "a", "s", "d", "space",
+                  "esc", "e", "f", "x", "v", "r"):
+            try:
+                KeyboardController().release(KeyboardEvent.translate_key(k))
+            except Exception:
+                pass
+
+    @staticmethod
     def keyboard_press(key_name: str, delay: float = 0):
         """
         按下键盘后延迟抬起

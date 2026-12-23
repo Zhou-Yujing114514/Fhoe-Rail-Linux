@@ -77,6 +77,19 @@
 > - N2 加固：校准自检（见上）。
 > 开放清单不变：重制 point_6 模板（问题 7）→ N1 完整修复（移动时间窗截图决策仍无延迟补偿）→ N4 WebUI 软暂停 / B5 坐标对账 / B7 截图源换 CDP + 阈值回调。
 
+### 四轮审查（Kimi K3，2026-12-23 晚）
+
+> 新发现 1 个实锤 bug + 给 N4/停止流程补上具体实现路线。
+
+| 编号 | 内容 | 状态 |
+| --- | --- | --- |
+| S1 | `--record` 录制模式在 Linux 下按方向键即崩：`record.py:147` 的 `dx = int(x*1295/real_width)`，`real_width` 只由 `get_width()` 写入（全仓库仅 `tools/test.py` 调用），主链路从不执行，`config_keys` 默认 0 → 除零崩溃。**实机确认 remote config 的 real_width 一直是 0** | ✅ 已修：① fhoe.py 非 win32 用 `_x11.screen_size()` 写 real_width/real_height；② record.py 读配置兜底 `or 1920` |
+| S2 | N4 实现路线：WebUI 用 `subprocess.Popen(stdin=DEVNULL)` 拉起 fhoe，够不着进程内的 `threading.Event`。方案：fhoe 注册 SIGUSR1 翻转 pause_event，WebUI 暂停按钮 `os.kill(pid, SIGUSR1)`（server.py 的 `_RUN` 已持有 pid） | 🔶 已记录路线，待实现（N4） |
+| S3 | `run_stop` 的 `proc.terminate()` 留「幽灵按键」：XTEST 按住的方向键/Shift 不随进程死亡释放，角色在云游戏里一直跑 | ✅ 已修：`KeyboardEvent.release_all()` + fhoe 注册 SIGTERM handler 与 atexit 兜底，退出前 best-effort 释放全部方向键/修饰键 |
+| S4 | 为什么 VNC 也救不了 F7–F10：`keyboard` 库读 `/dev/input/event*`（evdev），VNC/XTEST 注入不产生 evdev 事件；pynput 的 Listener 走 XRecord 能看到 VNC 击键 | 🔶 结论：热键监听从 keyboard 换 pynput 可恢复 VNC 场景；纯浏览器远程仍须走 S2 信号方案 |
+
+**对 bd0f0a9 复核**：N5 平台分流、死导入清理、N2 校准自检均核验通过；小提醒——重按 w 后 `sleep(0.6)` 只比串流延迟多一点，角色惯性未停时读数可能偏小，有中位数滤波兜底暂不阻塞，真机标定后看一眼 angle 是否落在 1.0–1.1 合理区间。
+
 ### 问题 5 详析：梦境空间拐弯偏早（核心未解）
 
 - 现象：进「白日梦酒店-梦境」后，入口第一次右转拐早了，角色跑进旁边窄边道，后续 F 点扫描失败。
