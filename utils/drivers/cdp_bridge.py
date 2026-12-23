@@ -282,8 +282,8 @@ def move_to(x, y):
                 "clientX:x,clientY:y,movementX:0,movementY:0}));return true;}"
                 "const s=window[Symbol.for('March7thAssistant.relativeMouse')];"
                 "if(!s||!s.element||!s.element.isConnected)return false;"
-                "const l=document.querySelector('.game-player__event-layer');"
-                "if(l)l.dispatchEvent(new MouseEvent('mouseenter',{view:window}));"
+                "const l2=document.querySelector('.game-player__event-layer');"
+                "if(l2)l2.dispatchEvent(new MouseEvent('mouseenter',{view:window}));"
                 "s.element.dispatchEvent(new MouseEvent('mousemove',"
                 "{bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,movementX:0,movementY:0}));"
                 "return true;})(..."
@@ -348,6 +348,31 @@ def scroll(clicks):
     for _ in range(abs(int(clicks))):
         _cdp("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": _LAST[0], "y": _LAST[1],
               "deltaX": 0, "deltaY": delta, "pointerType": "mouse"})
+
+
+def drag(x, y, end_x, end_y, press_time=0):
+    """CDP 拖拽：按下 → 平滑移动 → 抬起。坐标为绝对 CSS 像素。
+
+    地图拖动（map._move_default 等）原走 pyautogui（X11 XTEST），进不了云游戏，
+    导致找传送点时拖动全是空操作。这里改成 CDP mousePressed→mouseMoved→mouseReleased。
+    """
+    x, y, end_x, end_y = int(x), int(y), int(end_x), int(end_y)
+    _LAST[0], _LAST[1] = end_x, end_y
+    _cdp("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y, "pointerType": "mouse"})
+    _cdp("Input.dispatchMouseEvent", {"type": "mousePressed", "button": "left", "buttons": 1,
+          "x": x, "y": y, "clickCount": 1, "pointerType": "mouse"})
+    steps = 6
+    for i in range(1, steps + 1):
+        xi = int(x + (end_x - x) * i / steps)
+        yi = int(y + (end_y - y) * i / steps)
+        _cdp("Input.dispatchMouseEvent", {"type": "mouseMoved", "button": "left", "buttons": 1,
+              "x": xi, "y": yi, "pointerType": "mouse"})
+        time.sleep(0.03)
+    if press_time:
+        time.sleep(press_time)
+    _cdp("Input.dispatchMouseEvent", {"type": "mouseReleased", "button": "left", "buttons": 1,
+          "x": end_x, "y": end_y, "clickCount": 1, "pointerType": "mouse"})
+    time.sleep(0.05)
 
 
 def is_enabled():

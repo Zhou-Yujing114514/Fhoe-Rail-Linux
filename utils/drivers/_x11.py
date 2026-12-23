@@ -251,6 +251,22 @@ def scroll(clicks):
         xdo("click", str(btn))
 
 
+def drag(x, y, end_x, end_y, press_time=0):
+    """X11 拖拽（xdotool）。云游戏下无效，仅作无 CDP 桥接时的兜底。"""
+    x, y, end_x, end_y = int(x), int(y), int(end_x), int(end_y)
+    xdo("mousemove", x, y)
+    xdo("mousedown", "1")
+    steps = 6
+    for i in range(1, steps + 1):
+        xi = int(x + (end_x - x) * i / steps)
+        yi = int(y + (end_y - y) * i / steps)
+        xdo("mousemove", xi, yi)
+        time.sleep(0.03)
+    if press_time:
+        time.sleep(press_time)
+    xdo("mouseup", "1")
+
+
 # ---------- 键盘 ----------
 _XDOT_KEY = {
     "space": "space", "caps": "capslock", "alt": "alt", "alt_l": "alt_l",

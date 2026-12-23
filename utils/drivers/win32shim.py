@@ -133,6 +133,11 @@ def install():
     # ---------- win32api ----------
     api = types.ModuleType("win32api")
 
+    # 修饰键状态表：模拟 Win32 GetKeyState 的按下位（高位为 1 表示按下）。
+    # 原实现 GetKeyState 恒返回 0，导致 click_target_with_alt 的「当前态 != 初始态才释放」
+    # 条件永假、ALT 按下后永不释放（卡键）。这里由 keybd_event 自己维护。
+    _MOD_STATE = {}
+
     def keybd_event(vk, scan=0, flags=0, extra=0):
         # 只需处理 ALT/ESC 等少数键；VK→xdotool 键名
         vkmap = {0x12: "alt", 0x10: "shift", 0x11: "ctrl", 0x1B: "Escape"}
@@ -140,8 +145,10 @@ def install():
         if not name:
             return
         if flags & con.KEYEVENTF_KEYUP:
+            _MOD_STATE[vk] = 0
             _x11.key_up(name)
         else:
+            _MOD_STATE[vk] = -128  # 0x8000：按下
             _x11.key_down(name)
 
     def mouse_event(flags, dx, dy, data=0, extra=0):
@@ -163,7 +170,7 @@ def install():
         return _x11.get_cursor_pos()
 
     def GetKeyState(vk):
-        return 0  # ALT 状态跟踪简化；click_target_with_alt 会自行释放
+        return _MOD_STATE.get(vk, 0)
 
     def GetCurrentThreadId():
         return 0
@@ -264,6 +271,7 @@ def install():
                 _x11.mouse_up = cdp_bridge.mouse_up
                 _x11.mouse_move_rel = cdp_bridge.mouse_move_rel
                 _x11.scroll = cdp_bridge.scroll
+                _x11.drag = cdp_bridge.drag
                 # win32api shim 里直接引用了 _x11 的这些函数，自动生效
                 print("[win32shim] 云游戏 CDP 鼠标桥接已启用")
     except Exception as _e:

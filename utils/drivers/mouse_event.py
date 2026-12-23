@@ -1,4 +1,5 @@
 import ctypes
+import sys
 import time
 
 import pyautogui
@@ -89,6 +90,13 @@ class MouseEvent(metaclass=SingletonMeta):
             mouse_drag(100, 100, 300, 300, 0.5)  # 拖拽到终点后停留0.5秒
         """
         left, top, right, bottom = self.window.get_rect()
+        # [Linux 云游戏适配] pyautogui 走 X11 XTEST，进不了云游戏 → 地图拖动是空操作。
+        # 改走 _x11.drag（win32shim 已把它覆盖为 CDP 拖拽序列）；Windows 仍走 pyautogui。
+        if sys.platform != "win32":
+            from utils.drivers import _x11
+            _x11.drag(left + x, top + y, left + end_x, top + end_y, press_time)
+            time.sleep(1)
+            return
         pyautogui.moveTo(left + x, top + y)
         pyautogui.mouseDown()
         pyautogui.moveTo(left + end_x, top + end_y, duration=0.2)
@@ -132,6 +140,12 @@ class MouseEvent(metaclass=SingletonMeta):
 
     def scroll(self, clicks: float):
         """滚轮。正数为向上。"""
+        # [Linux 云游戏适配] pyautogui.scroll 走 X11，进不了云游戏；
+        # 改走 _x11.scroll（win32shim 已覆盖为 CDP mouseWheel）。Windows 仍走 pyautogui。
+        if sys.platform != "win32":
+            from utils.drivers import _x11
+            _x11.scroll(clicks)
+            return
         pyautogui.scroll(clicks)
 
     def click_at_cursor(self, clicks=1, delay=0.05):
