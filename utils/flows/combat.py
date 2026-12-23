@@ -264,7 +264,9 @@ class Combat:
             self.attack_once = True
         start_time = time.time()
         while time.time() - start_time < timeout:
-            main_result = self.img.scan_screenshot(self.img.main_ui)
+            main_result = self.img.scan_screenshot(
+                self.img.main_ui, offset=assets.search_offset("finish_fighting")
+            )
             if main_result["max_val"] < MAIN_INTERFACE:
                 return True
             time.sleep(0.5)
@@ -302,7 +304,9 @@ class Combat:
         # 行动条在画面左侧（动态截图，没有模板；区域见 assets.SEARCH_REGIONS）
         action_offset = assets.region("action_bar")
         while True:
-            result = self.img.scan_screenshot(self.img.main_ui)
+            result = self.img.scan_screenshot(
+                self.img.main_ui, offset=assets.search_offset("finish_fighting")
+            )
             elapsed_time = time.time() - start_time
             if result["max_val"] > MAIN_INTERFACE_STRICT:
                 points = self.img.img_center_point(result, self.img.main_ui.shape)

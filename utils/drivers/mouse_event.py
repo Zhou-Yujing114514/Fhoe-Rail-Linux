@@ -23,6 +23,12 @@ class MouseEvent(metaclass=SingletonMeta):
         self.multi_num = 1
         try:
             self.scale = ctypes.windll.user32.GetDpiForWindow(self.window.hwnd) / 96.0
+            # [Linux 云游戏适配] win32shim 的 GetDpiForWindow 是桩，返回 0，
+            # 会让 scale=0 → mouse_move 发出的 dx 恒为 0 → 视角旋转/校准全部失效
+            # （角色朝向不对，路线整体跑偏）。非正值时回退到 1.0。
+            if not self.scale or self.scale <= 0:
+                self.scale = 1.0
+                log.info(f"DPI返回值异常，回退为默认比例scale:{self.scale}")
             log.debug(f"scale:{self.scale}")
         except Exception:
             self.scale = 1.0

@@ -378,7 +378,7 @@ ASSETS = {
         "./picture/map_ui/contraction.webp",
         CATEGORY_MAP_UI,
         "地图收缩图标",
-        search_offset=(530, 960, -1050, -50),
+        search_offset=(0, 0, 0, 0),  # 云游戏地图收缩按钮在y=1035, 原offset会被排除; 全图匹配1.0000, 靠MAP_OPEN=0.97过滤世界画面0.959误匹配
         threshold=thresholds.MAP_OPEN,
     ),
     "map_back": Asset(

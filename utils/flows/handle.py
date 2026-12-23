@@ -180,7 +180,9 @@ class Handle(metaclass=SingletonMeta):
                 allow_press_f = False
             elif "dream_scape" in found_images:
                 log.info("扫描到 梦境空间")
-                delay = 5
+                # [Linux 云游戏适配] 串流输入/画面各多一段延迟，固定 5 秒等待在云游戏里
+                # 会提前结束：角色还在落地/淡入动画时就开始走第一步，导致后续拐弯整体偏早。
+                delay = 5.6
             elif "go_to" in found_images:
                 log.info("扫描到 前往")
                 use_absolute_time = False

@@ -18,6 +18,10 @@ import traceback
 
 import pyuac
 
+# [Linux port] 在非 Windows 上把 win32* 调用替换成 X11 兼容层；Windows 下 no-op。
+from utils.drivers import win32shim
+win32shim.install()
+
 # 日文系统(cp932)下中文输出会崩,统一把 stdout/stderr 改成 UTF-8
 # 要在 import utils.core.log 之前执行
 for _stream in (sys.stdout, sys.stderr):

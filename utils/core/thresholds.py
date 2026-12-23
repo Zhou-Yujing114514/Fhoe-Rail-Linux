@@ -28,7 +28,7 @@
 # ---------------------------------------------------------------------------
 
 #: `Img.have_screenshot` / `Img.on_interface` 的默认阈值
-DEFAULT_MATCH = 0.90
+DEFAULT_MATCH = 0.85
 
 
 # ---------------------------------------------------------------------------
@@ -36,19 +36,19 @@ DEFAULT_MATCH = 0.90
 # ---------------------------------------------------------------------------
 
 #: 左上角灯泡：判断「在主界面」
-MAIN_INTERFACE = 0.90
+MAIN_INTERFACE = 0.89
 
 #: 主界面的严格判定：`fight_elapsed` 用它判断战斗是否结束
 MAIN_INTERFACE_STRICT = 0.92
 
 #: 疑问气泡（`doubt.png`）：附近有敌人待触发
-DOUBT_ICON = 0.92
+DOUBT_ICON = 0.9
 
 #: `round.png`：必定不在战斗中
-ROUND_ICON = 0.95
+ROUND_ICON = 0.92
 
 #: `battle_esc_check.png`：战斗中按 ESC 后的确认画面
-BATTLE_ESC_CHECK = 0.97
+BATTLE_ESC_CHECK = 0.92
 
 # 2026-10-02 雅努斯密径实机 1920x1080 样本，TM_CCOEFF_NORMED。
 # 正样本均为 1.000；同一弹窗去除对应文字/按钮的负样本分别为 0.243 / 0.447；
@@ -59,10 +59,10 @@ PUZZLE_EXIT_PROMPT = 0.90
 PUZZLE_EXIT_CONFIRM = 0.90
 
 #: `not_auto.png` / `not_auto_c.png`：自动战斗未开启
-AUTO_OFF_ICON = 0.95
+AUTO_OFF_ICON = 0.88
 
 #: 行动条识别（判定自动战斗卡住），用实时截图与首帧比较
-ACTION_BAR = 0.97
+ACTION_BAR = 0.95
 
 #: `switch_run.png`：疾跑图标。判定「是否在疾跑」要求极高匹配度
 SPRINT_ICON = 0.996
@@ -81,40 +81,40 @@ F_ICON = 0.95
 # ---------------------------------------------------------------------------
 
 #: `map_load.png`：地图加载中
-MAP_LOADING = 0.95
+MAP_LOADING = 0.90
 
 #: `picture\orientation_1.png`：星轨航图的星球入口图标
-ORIENTATION_ICON = 0.97
+ORIENTATION_ICON = 0.90
 
 #: `contraction.png`：地图已打开
 MAP_OPEN = 0.97
 
 #: `map_back.png`：地图返回按钮
-MAP_BACK = 0.99
+MAP_BACK = 0.95
 
 #: `find_transfer_point` 的起始搜索阈值
-TRANSFER_POINT_SEARCH = 0.99
+TRANSFER_POINT_SEARCH = 0.93
 
 #: `find_transfer_point` 阈值逐轮下降的下限
-TRANSFER_POINT_MIN = 0.93
+TRANSFER_POINT_MIN = 0.9
 
 #: `find_scene` 的起始搜索阈值
-SCENE_SEARCH = 0.99
+SCENE_SEARCH = 0.93
 
 #: `find_scene` 阈值逐轮下降的下限
-SCENE_MIN = 0.93
+SCENE_MIN = 0.9
 
 #: `1floor.png` / `2floor.png` / `3floor.png`：楼层按钮
-FLOOR_BUTTON = 0.93
+FLOOR_BUTTON = 0.88
 
 #: `orientation_*.png`：星球的定位与查找
 PLANET = 0.975
 
 #: 点击星球
-PLANET_CLICK = 0.93
+PLANET_CLICK = 0.84
 
 #: 通用地图点位查找（`find_transfer_point` 的 threshold 实参）
-POINT_SEARCH = 0.975
+POINT_SEARCH = 0.93
 
 #: 点击普通传送点
 TELEPORT_POINT = 0.93
@@ -129,7 +129,7 @@ BACK_BUTTON = 0.94
 TRANSFER_ICON = 0.93
 
 #: `max.png`：购买入口图标
-BUY_ICON = 0.93
+BUY_ICON = 0.88
 
 #: `check_4-1_point_1/2/3.png`：筑梦边境机关检查（三张，轮廓识别 / 形状匹配，
 #: 匹配策略见 `vision/recognition.py` 覆盖层，键 check_4-1_point_1/2/3）。
@@ -139,7 +139,7 @@ BUY_ICON = 0.93
 DREAM_MACHINE = 0.85
 
 #: `map_4-1_point_2.png` / `map_4-3_point*.png`：筑梦边境系列点位
-DREAM_POINT = 0.975
+DREAM_POINT = 0.93
 
 #: 筑梦边境点位的点击（阈值低于查找）
 DREAM_POINT_CLICK = 0.95
