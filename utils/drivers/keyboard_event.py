@@ -40,17 +40,16 @@ class KeyboardEvent:
     def tap_escape(hold: float):
         """按一下 ESC（按下 hold 秒后抬起）。
 
-        走 win32api 的 keybd_event，**不是** pynput 的 SendInput 路径。
-        这是原实现的选择（同一个文件里其它键走 pyautogui/pynput），
-        两种注入方式送的 scancode 不同，没有实机验证前不要合并成一条。
+        [Linux 云游戏适配] 原实现走 win32api.keybd_event，在 Linux 下被 shim 拦成
+        xdotool，每次 fork 两个进程（30~80ms 进程启动抖动），会叠进 back_to_main
+        的高频 ESC 循环节奏里。键盘 XTEST 可传进云游戏，这里统一改走 pynput，
+        与 press_key/release_key 同一条注入路径，消除抖动。
         """
-        win32api.keybd_event(win32con.VK_ESCAPE, 0, 0, 0)
+        KeyboardEvent.press_key("esc")
         try:
             time.sleep(hold)
         finally:
-            win32api.keybd_event(
-                win32con.VK_ESCAPE, 0, win32con.KEYEVENTF_KEYUP, 0
-            )
+            KeyboardEvent.release_key("esc")
 
     @staticmethod
     def press_key(key_name: str):

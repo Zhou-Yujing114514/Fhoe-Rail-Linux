@@ -191,6 +191,7 @@ _SYNC_ENABLED = True          # 设为 False 可整体关闭帧同步
 _FRAME_WAIT_MAX = 1.6         # 最多等待新帧的秒数
 _FRAME_POLL = 0.12            # 抓帧间隔
 _FRAME_JPEG_Q = 25            # 比对用低质量 JPEG，够判断画面是否变化
+_MIN_LATENCY = 0.5            # 云串流端到端最小延迟（输入上行 + 视频下行，实测约 0.4s）
 
 
 def _frame_hash():
@@ -207,12 +208,19 @@ def _frame_hash():
 
 
 def _wait_new_frame(before, max_wait=_FRAME_WAIT_MAX):
-    """等到画面相对 before 发生变化（说明串流推来新帧）就返回。"""
+    """等到画面相对 before 发生变化（说明串流推来新帧）就返回。
+
+    [Linux 云游戏适配] 云串流下「发输入 → 画面变化」有约 0.4s 端到端延迟，而
+    <video> 持续推流让 cur != before 几乎永远成立。原来只睡 0.12s 就比对，在动态
+    场景下抓到的是输入前的旧帧 —— 这是「视角校准读旧箭头 / 移动窗读旧疾跑图标 /
+    拖动后截到拖动前画面」的共同根源。这里先睡够最小串流延迟，确保比对发生在画面
+    真正更新之后；静态场景下仍会轮询到超时兜底。
+    """
     if not _SYNC_ENABLED or before is None:
         return
     deadline = time.monotonic() + max_wait
-    # 先至少等一个轮询间隔，避免动作还没生效就比对
-    time.sleep(_FRAME_POLL)
+    # 先等够最小串流往返延迟，确保输入已上传、新帧已推回
+    time.sleep(_MIN_LATENCY)
     while time.monotonic() < deadline:
         cur = _frame_hash()
         if cur is not None and cur != before:
@@ -355,9 +363,12 @@ def drag(x, y, end_x, end_y, press_time=0):
 
     地图拖动（map._move_default 等）原走 pyautogui（X11 XTEST），进不了云游戏，
     导致找传送点时拖动全是空操作。这里改成 CDP mousePressed→mouseMoved→mouseReleased。
+    拖完后做一次帧同步，避免调用方立刻截图比对时拿到拖动前的旧帧（否则会误判
+    「没拖动成功」而多拖，或反方向拖）。
     """
     x, y, end_x, end_y = int(x), int(y), int(end_x), int(end_y)
     _LAST[0], _LAST[1] = end_x, end_y
+    before = _frame_hash() if _SYNC_ENABLED else None
     _cdp("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y, "pointerType": "mouse"})
     _cdp("Input.dispatchMouseEvent", {"type": "mousePressed", "button": "left", "buttons": 1,
           "x": x, "y": y, "clickCount": 1, "pointerType": "mouse"})
@@ -372,7 +383,7 @@ def drag(x, y, end_x, end_y, press_time=0):
         time.sleep(press_time)
     _cdp("Input.dispatchMouseEvent", {"type": "mouseReleased", "button": "left", "buttons": 1,
           "x": end_x, "y": end_y, "clickCount": 1, "pointerType": "mouse"})
-    time.sleep(0.05)
+    _wait_new_frame(before)
 
 
 def is_enabled():
