@@ -83,12 +83,23 @@ class Handle(metaclass=SingletonMeta):
         """
         # 初始化F键错误
         self.f_key_error = False
+        # [云游戏适配] 走图可能「走近即触发」梦境迷钟等解谜（无需按 F），
+        # 解谜界面没有 F 图标且不在主界面；先检测并退出，否则 F 扫描永远失败。
+        if not self.img.on_main_interface(timeout=1.0):
+            log.info("不在主界面，可能进入解谜/剧情，先尝试恢复")
+            self.back_to_main()
         use_time, delay, allow_f = self._check_f_img(value)
         if allow_f:
             if use_time:
                 KeyboardEvent.keyboard_press("f", delay=0.1)
                 log.info(f"按下'F'，等待{delay}秒")
                 time.sleep(delay)
+                # [云游戏适配] 按下 F 可能误触解谜/剧情（如「梦境迷钟」），
+                # 普通采集后应回到大世界主界面；不在主界面说明进了异常界面，
+                # 交给 back_to_main 识别「是否放弃游玩」弹窗并点确认退出。
+                if not self.img.on_main_interface(timeout=1.0):
+                    log.info("按下'F'后不在主界面，可能触发解谜/剧情，尝试恢复")
+                    self.back_to_main()
             else:
                 KeyboardEvent.keyboard_press("f", delay=0.1)
                 log.info("按下'F'，等待主界面检测")
@@ -103,7 +114,7 @@ class Handle(metaclass=SingletonMeta):
                 log.info("检测到非正常'F'情况，继续执行")
                 self.f_key_error = False
 
-    def _check_f_img(self, value=15, timeout=5):
+    def _check_f_img(self, value=15, timeout=12):
         """
         检查F的交互类型。
 
@@ -143,6 +154,11 @@ class Handle(metaclass=SingletonMeta):
                 break
 
             time.sleep(0.5)
+            # [云游戏适配] 扫描期间可能「走近即触发」解谜（如梦境迷钟），
+            # 此时画面切到解谜界面、没有 F 图标；检测到就退出解谜再继续扫。
+            if not self.img.on_main_interface(timeout=0.5):
+                log.info("F扫描期间不在主界面，可能进入解谜，尝试恢复")
+                self.back_to_main()
 
         return self._analyze_found_images(found_images, default_delay)
 

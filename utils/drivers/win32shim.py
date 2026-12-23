@@ -257,12 +257,17 @@ def install():
     _CDP_OK = False
     try:
         import socket
-        _s = socket.socket(); _s.settimeout(0.3)
-        _port_open = _s.connect_ex(("127.0.0.1", 9222)) == 0
-        _s.close()
-        if _port_open:
+        _port = None
+        for _try_port in (9222, 9223):
+            _s = socket.socket(); _s.settimeout(0.3)
+            if _s.connect_ex(("127.0.0.1", _try_port)) == 0:
+                _port = _try_port
+                _s.close()
+                break
+            _s.close()
+        if _port:
             from utils.drivers import cdp_bridge
-            _CDP_OK = cdp_bridge.enable(9222)
+            _CDP_OK = cdp_bridge.enable(_port)
             if _CDP_OK:
                 # 覆盖 _x11 的鼠标函数，让 win32api/win32gui shim 调用走 CDP
                 _x11.move_to = cdp_bridge.move_to

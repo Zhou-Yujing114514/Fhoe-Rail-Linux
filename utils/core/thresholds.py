@@ -126,7 +126,7 @@ STAR_MAP = 0.97
 BACK_BUTTON = 0.94
 
 #: `transfer.png`：地图内传送图标
-TRANSFER_ICON = 0.93
+TRANSFER_ICON = 0.84
 
 #: `max.png`：购买入口图标
 BUY_ICON = 0.88
