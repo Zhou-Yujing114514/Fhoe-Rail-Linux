@@ -139,8 +139,22 @@ class Orientation:
                     time.sleep(0.6)
                     arrow_temp = arrow.take_arrow(self.img)
                     now_ang = arrow.cal_ang(self.img, arrow_temp, self.arrow_begin)
-                    log.debug(f"now_ang: {now_ang}")
-                    ang_list.append(unwrap_angle_delta(now_ang - last_ang, move_num))
+                    delta = unwrap_angle_delta(now_ang - last_ang, move_num)
+                    if delta == 0:
+                        # [加固] 箭头没更新：角色可能被家具挡住、或 0.01s 太短没迈出步。
+                        # 重按一次更长的 w 确保迈出一步再读，而不是把 0 差值默默喂进
+                        # 中位数（否则会把 angle 标歪）。
+                        log.info("校准：箭头未更新，重按 0.3s w 后重读")
+                        self.move(0.3, "w")
+                        time.sleep(0.6)
+                        arrow_temp = arrow.take_arrow(self.img)
+                        now_ang = arrow.cal_ang(self.img, arrow_temp, self.arrow_begin)
+                        delta = unwrap_angle_delta(now_ang - last_ang, move_num)
+                        if delta == 0:
+                            log.info("校准：重按后箭头仍未更新，本样本无效，跳过")
+                            continue
+                    log.debug(f"now_ang: {now_ang}，差值: {delta}")
+                    ang_list.append(delta)
                     last_ang = now_ang
 
                 valid_angles = median_filtered(ang_list)

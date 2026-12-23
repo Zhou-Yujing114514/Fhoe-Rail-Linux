@@ -42,7 +42,7 @@
 | B1 | `cdp_bridge.move_to` 内联 JS 里 `const l` 同作用域声明两次 → SyntaxError → 锁内坐标同步从未生效，永远回退 CDP 绝对坐标（pointer lock 下被当成转视角，点击落点漂移） | 实锤 bug | ✅ 已修复（`const l2` 改名） |
 | B2 | `GetKeyState` 恒返回 0 → `click_target_with_alt` 的「当前态 != 初始态才释放」永假 → ALT 按下永不释放（卡键） | 实锤 bug | ✅ 已修复（keybd_event 维护修饰键状态表） |
 | B3 | `mouse_drag`（地图拖动，map.py 9 处等）与 `scroll`（滚轮缩放）走 pyautogui/X11，绕过 CDP 桥 → 云游戏里拖动/缩放全是空操作 | 重要 | ✅ 已修复（新增 cdp_bridge.drag + 接入 _x11） |
-| B4 | `_wait_new_frame` 帧同步对 `<video>` 推流基本无效（动态场景首轮即返回、静态菜单白等满 1.6s） | 设计缺陷 | ✅ 已修复：帧同步前先睡 `_MIN_LATENCY=0.5s`（覆盖实测 0.4s 端到端延迟）再比对 |
+| B4 | `_wait_new_frame` 帧同步对 `<video>` 推流基本无效（动态场景首轮即返回、静态菜单白等满 1.6s） | 设计缺陷 | ✅ 已修复为「固定 0.5s 补偿 + 变化检测兜底」；动态场景每次 +0.5s、静态最坏 +1.6s（用时间换正确性，属已知预期）；「小 ROI + 差异阈值」的更优方案归入 B7 |
 | B5 | 识别侧 X11 根坐标 vs 输入侧 CDP 视口 CSS 像素，存在系统性错位风险（Chrome 非严格全屏 / devicePixelRatio≠1） | 环境假设风险 | ❌ 待处理 |
 | B6 | `requirements.txt` 含 pywin32/winotify/pyuac（Windows-only），Linux 下 `pip install -r` 直接失败 | 实锤 | ✅ 已修复：新增 `requirements-linux.txt`（去掉 Windows-only + 补 selenium） |
 | B7 | 阈值全面下调（PLANET_CLICK 0.93→0.84 等）是治标，根因是截图来自串流压缩帧 | 结构性 | ❌ 待处理 |
@@ -54,10 +54,10 @@
 | 编号 | 问题 | 核实 | 状态 |
 | --- | --- | --- | --- |
 | N1 | 移动时间窗内的疾跑决策用的是约 0.4s 前的旧帧：`move_run_fix` 在起步后 0.3s 窗口内 `scan_screenshot` 扫疾跑图标，云串流下拿到的还是「没动起来」的画面 → 随机多余 Shift 开合 → 实际速度/距离偏离标称 | 属实（movement.py `move_run_fix`/`is_running`） | 🔶 已定位，B4 修复后需重测；完整修复要改截图层延迟补偿 |
-| N2 | `set_angle` 校准在云环境系统性标错：转视角后 `0.2+0.6s` 等待叠加 B4 帧同步失效，读到转动前旧箭头 → 角度差≈0 被当离群丢掉 → `angle` 乘数标歪 | **实锤复现**：本次重标定两次均「疑似校准错误」、angle 兜底为 1.0；诊断确认「镜头转了但小地图箭头不更新」 | 🔶 已定位，见下「标定失败诊断」 |
+| N2 | `set_angle` 校准在云环境系统性标错：转视角后 `0.2+0.6s` 等待叠加 B4 帧同步失效，读到转动前旧箭头 → 角度差≈0 被当离群丢掉 → `angle` 乘数标歪 | **实锤复现**：重标定两次均「疑似校准错误」、angle 兜底 1.0；诊断确认「镜头转了但小地图箭头不更新」（第三人称转镜头 ≠ 角色转向，须按 W 才更新箭头；角色被家具挡住时 move(w) 没位移） | ✅ 已加固：校准自检——箭头差值=0 时重按 0.3s W 再读，仍为 0 则判定样本无效跳过（不再把 0 差值喂进中位数），抗环境遮挡 |
 | N3 | 新增的 `cdp_bridge.drag` 没有帧同步（click 有 `_wait_new_frame`，drag 没有）→ 拖完立刻截图拿到拖动前旧帧 → 误判「没拖成功」 | 属实（drag 无 `_wait_new_frame` 调用） | ✅ 已修复：drag 尾部加 `_wait_new_frame` |
 | N4 | F7–F10 暂停热键用 `keyboard` 库直读 `/dev/input/event*`，无头服务器无物理键盘 → 远程暂停/继续/重跑不可用，且无 WebUI/CDP 替代入口 | 属实（ui/pause.py） | ❌ 待处理（建议 WebUI 软暂停按钮） |
-| N5 | `tap_escape` 走 `win32api.keybd_event`，Linux 下被 shim 拦成 xdotool，每次 fork 两个进程（30–80ms 抖动），叠进 `back_to_main` 的高频 ESC 循环 | 属实（keyboard_event.py） | ✅ 已修复：改走 pynput（与 press/release 同路径） |
+| N5 | `tap_escape` 走 `win32api.keybd_event`，Linux 下被 shim 拦成 xdotool，每次 fork 两个进程（30–80ms 抖动），叠进 `back_to_main` 的高频 ESC 循环 | 属实（keyboard_event.py） | ✅ 已修复：按平台分流——Windows 保留原 keybd_event 路径（上游刻意区分 scancode，未经实机验证不合并），Linux 走 pynput；并清掉顶层 `win32api`/`win32con` 死导入（改为 Windows 分支内按需 import） |
 
 ### 标定失败诊断（对应 N2，2026-12-23 晚实机）
 
@@ -67,6 +67,15 @@
   - 但小地图蓝色箭头**指向完全不变**（before / after_turn / after_w 三帧箭头均朝左下）。
 - 根因：崩铁第三人称下「鼠标转镜头」不改变角色朝向；必须「按 W 让角色转向」箭头才更新。而当前角色在**室内休息区被家具挡住**，`move(0.01,"w")` 没实际移动 → 角色没转向 → 箭头不更新 → 角度差恒 0。
 - 结论：这是**环境问题（角色位置不适合标定）叠加 N2 的机制缺陷**，不是纯代码 bug。需到开阔可移动区域（或先解决传送）再标定；根治方向是标定前先确认角色可移动 / 用更长等待覆盖串流延迟。
+- 加固（Kimi 三轮建议，已落地）：`set_angle` 读到的箭头与转动前差值=0 时，先重按一次 0.3s W 确保迈出一步再读；仍为 0 则判定该样本无效并跳过——校准只会变长、不会标歪，不再依赖人工选开阔点。
+
+### 三轮核验（Kimi K3，2026-12-23 晚）
+
+> Kimi 对 B4/N3/N5/B6/N2 逐条核验：四项修复成立，两个提醒点已处理。
+> - B4 帧比对实质已成「固定 0.5s 补偿」——已承认此性质并写进代码注释与预期（动态 +0.5s、静态最坏 +1.6s），「小 ROI + 差异阈值」归入 B7。
+> - N5 无条件删掉 win32api 路径会顺带改 Windows 行为——已改平台分流（Windows 保留 keybd_event，Linux 走 pynput），并清掉顶层死导入。
+> - N2 加固：校准自检（见上）。
+> 开放清单不变：重制 point_6 模板（问题 7）→ N1 完整修复（移动时间窗截图决策仍无延迟补偿）→ N4 WebUI 软暂停 / B5 坐标对账 / B7 截图源换 CDP + 阈值回调。
 
 ### 问题 5 详析：梦境空间拐弯偏早（核心未解）
 
