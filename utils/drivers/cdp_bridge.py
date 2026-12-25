@@ -235,6 +235,31 @@ def _wait_new_frame(before, max_wait=_FRAME_WAIT_MAX):
         time.sleep(_FRAME_POLL)
 
 
+def _find_chromedriver():
+    """自动定位集成浏览器 chromedriver，兼容不同部署根目录。"""
+    env = os.environ.get("MARCH7TH_DRIVER_PATH")
+    if env and os.path.isfile(env):
+        return env
+    here = os.path.dirname(os.path.abspath(__file__))
+    roots = []
+    cur = here
+    for _ in range(7):
+        cur = os.path.dirname(cur)
+        roots.append(cur)
+    roots.append("/root/March7thAssistant")
+    seen = set()
+    for r in roots:
+        base = os.path.join(r, "3rdparty", "WebBrowser", "chromedriver")
+        if base in seen:
+            continue
+        seen.add(base)
+        if os.path.isdir(base):
+            for dirpath, _, files in os.walk(base):
+                if "chromedriver" in files:
+                    return os.path.join(dirpath, "chromedriver")
+    return "chromedriver"  # 交给 selenium PATH 兜底
+
+
 def enable(debug_port=9222):
     """连接云游戏浏览器，启用 CDP 鼠标桥接。返回是否成功。"""
     global _DRIVER, _ENABLED
@@ -244,11 +269,7 @@ def enable(debug_port=9222):
         from selenium import webdriver
         from selenium.webdriver.chrome.options import Options
         from selenium.webdriver.chrome.service import Service
-        base = "/root/March7thAssistant"
-        driver_path = os.environ.get(
-            "MARCH7TH_DRIVER_PATH",
-            base + "/3rdparty/WebBrowser/chromedriver/linux64/140.0.7339.207/chromedriver-linux64/chromedriver",
-        )
+        driver_path = _find_chromedriver()
         opt = Options()
         opt.add_experimental_option("debuggerAddress", f"127.0.0.1:{debug_port}")
         svc = Service(driver_path)
