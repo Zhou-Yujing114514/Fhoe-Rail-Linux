@@ -16,11 +16,17 @@
 
 ---
 
-> ## ⚠️ 本仓库为 Linux / 云游戏网页版适配分支 —— 调试记录（进行中 / 未完成）
+> ## 🌐 本仓库为 Linux / 云游戏网页版适配分支
 >
-> 本分支在 [linruowuyin/Fhoe-Rail](https://github.com/linruowuyin/Fhoe-Rail) 上游 `7bfbd63` 基础上，
-> 尝试让脚本运行在 **Linux 服务器 + 云·星穹铁道网页版**（Chrome CDP + X11）环境。
-> **当前状态：未完成，核心走图流程仍不稳定。** 下方完整记录已发现的问题、推测与解决状态。
+> 本分支在 [linruowuyin/Fhoe-Rail](https://github.com/linruowuyin/Fhoe-Rail) 上游基础上，
+> 让脚本运行在 **Linux 服务器 + 云·星穹铁道网页版**（Chrome CDP + X11）环境。
+> 所有适配均为平台分流（`sys.platform != "win32"` 才启用），**Windows 原版行为不受任何影响**。
+>
+> **浏览器鼠标锁（Pointer Lock）是本适配的核心功能**：`utils/drivers/cdp_bridge.py`
+> 通过剥离 `requestPointerLock({unadjustedMovement:true})` 选项、主动申请真实指针锁、
+> 并同步游戏 Pinia `gameMouse` 状态，解决 Linux Chromium 下「鼠标动却不转视角」的问题。
+> 完整原理、三种状态与验证方法见 [README-Linux适配.md](README-Linux适配.md) 的「浏览器鼠标锁」专章。
+> 下方完整记录已发现的问题、推测与解决状态。
 
 ### 问题追踪总览
 
